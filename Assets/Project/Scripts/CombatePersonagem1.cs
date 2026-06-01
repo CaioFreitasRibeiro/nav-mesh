@@ -57,7 +57,7 @@ public class CombatePersonagem1 : MonoBehaviour
         emAnimacao = true;
         animator.Play(AnimacaoSoco, 0, 0f);
 
-        CriarEfeitoSoco(Color.yellow);
+        CriarEfeitoSoco();
 
         yield return new WaitForSeconds(tempoAnimacaoSoco * 0.4f);
 
@@ -75,7 +75,8 @@ public class CombatePersonagem1 : MonoBehaviour
 
         Vector3 origem = transform.position + Vector3.up * 1.2f;
         Vector3 direcao = transform.forward;
-        CriarProjetil(origem, direcao, Color.red);
+
+        CriarProjetil(origem, direcao);
 
         yield return new WaitForSeconds(tempoAnimacaoTiro * 0.3f);
 
@@ -100,7 +101,9 @@ public class CombatePersonagem1 : MonoBehaviour
     {
         emAnimacao = true;
         animator.Play(AnimacaoHit, 0, 0f);
-        CriarEfeitoHit(Color.red);
+
+        CriarEfeitoHit();
+
         yield return new WaitForSeconds(tempoAnimacaoHit);
         emAnimacao = false;
     }
@@ -110,35 +113,74 @@ public class CombatePersonagem1 : MonoBehaviour
         return Vector3.Distance(transform.position, alvo.position);
     }
 
-    void CriarEfeitoSoco(Color cor)
+    void CriarEfeitoSoco()
     {
-        GameObject efeito = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        efeito.transform.position = transform.position + transform.forward * 1f + Vector3.up;
-        efeito.transform.localScale = Vector3.one * 0.4f;
-        efeito.GetComponent<Renderer>().material.color = cor;
-        Destroy(efeito.GetComponent<Collider>());
-        Destroy(efeito, 0.3f);
+        GameObject prefabSoco = Resources.Load<GameObject>("EfeitoSocoPrefab");
+        if (prefabSoco == null)
+        {
+            Debug.LogError("⚠️ [CombatePersonagem1] O Prefab 'EfeitoSocoPrefab' não foi encontrado na pasta Resources!");
+            return;
+        }
+
+        Vector3 posicaoEfeito = transform.position + transform.forward * 1f + Vector3.up;
+        GameObject novaParticulaGO = Instantiate(prefabSoco, posicaoEfeito, Quaternion.identity);
+
+        ConfigurarEDestruirParticula(novaParticulaGO);
     }
 
-    void CriarProjetil(Vector3 origem, Vector3 direcao, Color cor)
+    void CriarProjetil(Vector3 origem, Vector3 direcao)
     {
-        GameObject projetil = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        projetil.transform.position = origem;
-        projetil.transform.localScale = Vector3.one * 0.2f;
-        projetil.GetComponent<Renderer>().material.color = cor;
-        Destroy(projetil.GetComponent<Collider>());
-        Destroy(projetil, 0.4f);
+        GameObject prefabTiro = Resources.Load<GameObject>("EfeitoTiroPrefab");
+        if (prefabTiro == null)
+        {
+            Debug.LogError("⚠️ [CombatePersonagem1] O Prefab 'EfeitoTiroPrefab' não foi encontrado na pasta Resources!");
+            return;
+        }
 
-        Debug.DrawRay(origem, direcao * alcanceTiro, cor, 0.5f);
+        Quaternion rotacaoTiro = Quaternion.LookRotation(direcao);
+        GameObject novaParticulaGO = Instantiate(prefabTiro, origem, rotacaoTiro);
+
+        ConfigurarEDestruirParticula(novaParticulaGO);
+
+        Debug.DrawRay(origem, direcao * alcanceTiro, Color.red, 0.5f);
     }
 
-    void CriarEfeitoHit(Color cor)
+    void CriarEfeitoHit()
     {
-        GameObject efeito = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        efeito.transform.position = transform.position + Vector3.up * 1.2f;
-        efeito.transform.localScale = Vector3.one * 0.6f;
-        efeito.GetComponent<Renderer>().material.color = cor;
-        Destroy(efeito.GetComponent<Collider>());
-        Destroy(efeito, 0.4f);
+        GameObject prefabParticula = Resources.Load<GameObject>("EfeitoHitPrefab");
+        if (prefabParticula == null)
+        {
+            Debug.LogError("⚠️ [CombatePersonagem1] O Prefab 'EfeitoHitPrefab' não foi encontrado na pasta Resources!");
+            return;
+        }
+
+        Vector3 posicaoEfeito = transform.position + Vector3.up * 1.2f;
+        GameObject novaParticulaGO = Instantiate(prefabParticula, posicaoEfeito, Quaternion.identity);
+
+        ConfigurarEDestruirParticula(novaParticulaGO);
+    }
+
+    void ConfigurarEDestruirParticula(GameObject objetoParticula)
+    {
+        ParticleSystem ps = objetoParticula.GetComponent<ParticleSystem>();
+
+        if (ps != null)
+        {
+            ps.Play();
+            Destroy(objetoParticula, ps.main.duration + ps.main.startLifetime.constantMax);
+        }
+        else
+        {
+            ParticleSystem psFilho = objetoParticula.GetComponentInChildren<ParticleSystem>();
+            if (psFilho != null)
+            {
+                psFilho.Play();
+                Destroy(objetoParticula, psFilho.main.duration + psFilho.main.startLifetime.constantMax);
+            }
+            else
+            {
+                Destroy(objetoParticula, 1f);
+            }
+        }
     }
 }

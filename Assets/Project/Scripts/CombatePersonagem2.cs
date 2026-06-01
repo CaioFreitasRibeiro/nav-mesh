@@ -57,7 +57,7 @@ public class CombatePersonagem2 : MonoBehaviour
         emAnimacao = true;
         animator.Play(AnimacaoChute, 0, 0f);
 
-        CriarEfeitoChute(new Color(1f, 0.5f, 0f));
+        CriarEfeitoChute();
 
         yield return new WaitForSeconds(tempoAnimacaoChute * 0.5f);
 
@@ -74,7 +74,7 @@ public class CombatePersonagem2 : MonoBehaviour
         animator.Play(AnimacaoOnda, 0, 0f);
 
         Vector3 origem = transform.position + Vector3.up * 1f;
-        CriarOnda(origem, transform.forward, Color.cyan);
+        CriarOnda(origem, transform.forward);
 
         yield return new WaitForSeconds(tempoAnimacaoOnda * 0.35f);
 
@@ -99,7 +99,9 @@ public class CombatePersonagem2 : MonoBehaviour
     {
         emAnimacao = true;
         animator.Play(AnimacaoHit, 0, 0f);
-        CriarEfeitoHit(Color.blue);
+
+        CriarEfeitoHit();
+
         yield return new WaitForSeconds(tempoAnimacaoHit);
         emAnimacao = false;
     }
@@ -109,37 +111,60 @@ public class CombatePersonagem2 : MonoBehaviour
         return Vector3.Distance(transform.position, alvo.position);
     }
 
-    void CriarEfeitoChute(Color cor)
+    void CriarEfeitoChute()
     {
-        GameObject efeito = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        efeito.transform.position = transform.position + transform.forward * 1.2f + Vector3.up * 0.5f;
-        efeito.transform.localScale = new Vector3(0.5f, 0.3f, 0.5f);
-        efeito.transform.rotation = transform.rotation;
-        efeito.GetComponent<Renderer>().material.color = cor;
-        Destroy(efeito.GetComponent<Collider>());
-        Destroy(efeito, 0.35f);
+        GameObject prefabSoco = Resources.Load<GameObject>("EfeitoSocoPrefab");
+
+        Vector3 posicaoEfeito = transform.position + transform.forward * 1.2f + Vector3.up * 0.5f;
+        GameObject novaParticulaGO = Instantiate(prefabSoco, posicaoEfeito, transform.rotation);
+
+        ConfigurarEDestruirParticula(novaParticulaGO);
     }
 
-    void CriarOnda(Vector3 origem, Vector3 direcao, Color cor)
+    void CriarOnda(Vector3 origem, Vector3 direcao)
     {
-        GameObject onda = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        onda.transform.position = origem + direcao * 1.5f;
-        onda.transform.localScale = new Vector3(0.8f, 0.05f, 0.8f);
-        onda.transform.rotation = Quaternion.LookRotation(direcao);
-        onda.GetComponent<Renderer>().material.color = cor;
-        Destroy(onda.GetComponent<Collider>());
-        Destroy(onda, 0.5f);
+        GameObject prefabTiro = Resources.Load<GameObject>("EfeitoTiroPrefab");
 
-        Debug.DrawRay(origem, direcao * alcanceOnda, cor, 0.5f);
+        Vector3 posicaoEfeito = origem + direcao * 1.5f;
+        Quaternion rotacaoOnda = Quaternion.LookRotation(direcao);
+        GameObject novaParticulaGO = Instantiate(prefabTiro, posicaoEfeito, rotacaoOnda);
+
+        ConfigurarEDestruirParticula(novaParticulaGO);
+
+        Debug.DrawRay(origem, direcao * alcanceOnda, Color.cyan, 0.5f);
     }
 
-    void CriarEfeitoHit(Color cor)
+    void CriarEfeitoHit()
     {
-        GameObject efeito = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        efeito.transform.position = transform.position + Vector3.up * 1.2f;
-        efeito.transform.localScale = Vector3.one * 0.5f;
-        efeito.GetComponent<Renderer>().material.color = cor;
-        Destroy(efeito.GetComponent<Collider>());
-        Destroy(efeito, 0.4f);
+        GameObject prefabParticula = Resources.Load<GameObject>("EfeitoHitPrefab");
+
+        Vector3 posicaoEfeito = transform.position + Vector3.up * 1.2f;
+        GameObject novaParticulaGO = Instantiate(prefabParticula, posicaoEfeito, Quaternion.identity);
+
+        ConfigurarEDestruirParticula(novaParticulaGO);
+    }
+
+    void ConfigurarEDestruirParticula(GameObject objetoParticula)
+    {
+        ParticleSystem ps = objetoParticula.GetComponent<ParticleSystem>();
+
+        if (ps != null)
+        {
+            ps.Play();
+            Destroy(objetoParticula, ps.main.duration + ps.main.startLifetime.constantMax);
+        }
+        else
+        {
+            ParticleSystem psFilho = objetoParticula.GetComponentInChildren<ParticleSystem>();
+            if (psFilho != null)
+            {
+                psFilho.Play();
+                Destroy(objetoParticula, psFilho.main.duration + psFilho.main.startLifetime.constantMax);
+            }
+            else
+            {
+                Destroy(objetoParticula, 1f);
+            }
+        }
     }
 }
