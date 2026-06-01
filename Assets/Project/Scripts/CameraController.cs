@@ -26,8 +26,8 @@ public class CameraController : MonoBehaviour
     public Vector2 cameraLimit = new Vector2(-45, 40);
 
     float mouseY;
-    float offsetDistanceY = 1.5f;
-    float distanciaAtras = 4f;
+    float offsetDistanceY = 2.5f;
+    float distanciaAtras = 2.5f;
 
     Transform alvo;
 
